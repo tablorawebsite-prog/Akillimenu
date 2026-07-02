@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esnaf Yönetim Paneli - Akıllı Menü SaaS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: #f4f7f6; color: #1a1a1a; padding-bottom: 60px; }
+        header { background: #fff; padding: 15px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+        .logo { font-weight: 700; font-size: 18px; color: #4f46e5; display: flex; align-items: center; gap: 8px; }
+        .logout-btn { background: #fee2e2; color: #ef4444; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+        #auth-container { max-width: 400px; margin: 50px auto; padding: 20px; background: #fff; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 500; font-size: 14px; margin-bottom: 6px; color: #4a5568; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; outline: none; }
+        .form-control:focus { border-color: #4f46e5; }
+        .btn-primary { width: 100%; background: #4f46e5; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 15px; cursor: pointer; }
+        #panel-container { display: none; max-width: 600px; margin: 20px auto; padding: 0 15px; }
+        .section-title { font-size: 16px; font-weight: 700; margin: 20px 0 10px 0; color: #334155; display: flex; justify-content: space-between; align-items: center; }
+        .add-btn { background: #4f46e5; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
+        .card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 10px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .card-info h4 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+        .card-info p { font-size: 13px; color: #64748b; }
+        .card-actions { display: flex; gap: 10px; align-items: center; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: #10b981; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        .badge { padding: 3px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; margin-left: 5px; }
+        .badge-yeni { background: #dbeafe; color: #1e40af; }
+        .badge-coksatan { background: #fef3c7; color: #92400e; }
+        .badge-sef { background: #fce7f3; color: #9d174d; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; justify-content: center; align-items: flex-end; }
+        .modal-content { background: #fff; width: 100%; max-width: 500px; border-radius: 20px 20px 0 0; padding: 20px; max-height: 85vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .close-modal { font-size: 20px; color: #94a3b8; cursor: pointer; border: none; background: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo"><i class="fa-solid fa-qrcode"></i> Akıllı Menü</div>
+        <button class="logout-btn" id="btn-logout" style="display: none;">Çıkış Yap</button>
+    </header>
+
+    <div id="auth-container">
+        <h3 style="margin-bottom: 20px; text-align: center;">Esnaf Girişi</h3>
+        <div class="form-group">
+            <label>E-posta Adresi</label>
+            <input type="email" id="auth-email" class="form-control" placeholder="esnaf@menu.com">
+        </div>
+        <div class="form-group">
+            <label>Şifre</label>
+            <input type="password" id="auth-password" class="form-control" placeholder="••••••••">
+        </div>
+        <button class="btn-primary" id="btn-login">Sisteme Giriş Yap</button>
+    </div>
+
+    <div id="panel-container">
+        <div class="section-title">
+            <h3>Kategorileriniz</h3>
+            <button class="add-btn" onclick="openModal('modal-kategori')"><i class="fa-solid fa-plus"></i> Kategori Ekle</button>
+        </div>
+        <div id="kategori-listesi"></div>
+
+        <div class="section-title">
+            <h3>Ürünleriniz</h3>
+            <button class="add-btn" onclick="openModal('modal-urun')"><i class="fa-solid fa-plus"></i> Ürün Ekle</button>
+        </div>
+        <div id="urun-listesi"></div>
+    </div>
+
+    <div class="modal" id="modal-kategori">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4>Yeni Kategori Ekle</h4>
+                <button class="close-modal" onclick="closeModal('modal-kategori')">×</button>
+            </div>
+            <div class="form-group">
+                <label>Kategori Adı</label>
+                <input type="text" id="kat-adi" class="form-control" placeholder="Örn: Ana Yemekler">
+            </div>
+            <button class="btn-primary" id="btn-kat-kaydet">Kategoriyi Oluştur</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-urun">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4>Yeni Ürün Ekle</h4>
+                <button class="close-modal" onclick="closeModal('modal-urun')">×</button>
+            </div>
+            <div class="form-group">
+                <label>Ürün Adı</label>
+                <input type="text" id="urun-adi" class="form-control" placeholder="Örn: Double Cheeseburger">
+            </div>
+            <div class="form-group">
+                <label>Kategori Seçin</label>
+                <select id="urun-kat-select" class="form-control"></select>
+            </div>
+            <div class="form-group">
+                <label>Fiyat (TL)</label>
+                <input type="number" id="urun-fiyat" class="form-control" placeholder="Örn: 245">
+            </div>
+            <div class="form-group">
+                <label>Ürün Açıklaması</label>
+                <textarea id="urun-aciklama" class="form-control" placeholder="İçindekiler vb." rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Özel Premium Etiket</label>
+                <select id="urun-etiket" class="form-control">
+                    <option value="NONE">Etiket Yok</option>
+                    <option value="YENI">Yeni Ürün</option>
+                    <option value="COK_SATAN">En Çok Satan</option>
+                    <option value="SEF_TAVSIYESI">Şefin Tavsiyesi</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Ürün Fotoğrafı</label>
+                <input type="file" id="urun-gorsel" class="form-control" accept="image/*">
+            </div>
+            <button class="btn-primary" id="btn-urun-kaydet">Ürünü Menüye Ekle</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = "https://stszumtyxbhiefwegfb.supabase.co"; 
+        const SUPABASE_KEY = "sb_publishable_CzNCFLkwALpgAK1NxjQtAg_rKw2iaGh";
+        
+        // Çakışmayı engellemek için büyük harfli nesneden türetme yapıyoruz
+        const s_client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let aktifEsnafId = null;
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        document.getElementById('btn-login').addEventListener('click', async () => {
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+
+            if(!email || !password) { alert('Lütfen tüm alanları doldurun!'); return; }
+
+            const { data, error } = await s_client.auth.signInWithPassword({ email, password });
+
+            if (error) {
+                alert('Giriş başarısız: ' + error.message);
+            } else {
+                alert('Başarıyla giriş yapıldı!');
+                aktifEsnafId = data.user.id;
+                ekraniGuncelle(true);
+                verileriYukle();
+            }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', async () => {
+            await s_client.auth.signOut();
+            aktifEsnafId = null;
+            ekraniGuncelle(false);
+        });
+
+        function ekraniGuncelle(girisYapildi) {
+            if(girisYapildi) {
+                document.getElementById('auth-container').style.display = 'none';
+                document.getElementById('panel-container').style.display = 'block';
+                document.getElementById('btn-logout').style.display = 'block';
+            } else {
+                document.getElementById('auth-container').style.display = 'block';
+                document.getElementById('panel-container').style.display = 'none';
+                document.getElementById('btn-logout').style.display = 'none';
+            }
+        }
+
+        async function verileriYukle() {
+            if(!aktifEsnafId) return;
+
+            const { data: kategoriler, error: katError } = await s_client
+                .from('kategoriler')
+                .select('*')
+                .eq('isletme_id', aktifEsnafId)
+                .order('sira', { ascending: true });
+
+            const { data: urunler, error: urunError } = await s_client
+                .from('urunler')
+                .select('*')
+                .eq('isletme_id', aktifEsnafId)
+                .order('sira', { ascending: true });
+
+            if(!katError) listeleKategoriler(kategoriler);
+            if(!urunError) listeleUrunler(urunler);
+        }
+
+        document.getElementById('btn-kat-kaydet').addEventListener('click', async () => {
+            const katAdi = document.getElementById('kat-adi').value;
+            if(!katAdi) return;
+
+            const { error } = await s_client
+                .from('kategoriler')
+                .insert([{ isletme_id: aktifEsnafId, kategori_adi: katAdi, sira: 0 }]);
+
+            if(error) {
+                alert('Kategori eklenemedi: ' + error.message);
+            } else {
+                document.getElementById('kat-adi').value = '';
+                closeModal('modal-kategori');
+                verileriYukle();
+            }
+        });
+
+        document.getElementById('btn-urun-kaydet').addEventListener('click', async () => {
+            const urunAdi = document.getElementById('urun-adi').value;
+            const katId = document.getElementById('urun-kat-select').value;
+            const fiyat = document.getElementById('urun-fiyat').value;
+            const aciklama = document.getElementById('urun-aciklama').value;
+            const etiket = document.getElementById('urun-etiket').value;
+            const gorselDosya = document.getElementById('urun-gorsel').files[0];
+
+            if(!urunAdi || !fiyat || !katId) { alert('Lütfen gerekli alanları doldurun!'); return; }
+
+            let gorselUrl = '';
+
+            if(gorselDosya) {
+                const dosyaAdi = `${aktifEsnafId}/${Date.now()}_${gorselDosya.name}`;
+                const { data: storageData, error: storageError } = await s_client.storage
+                    .from('urun-resimleri')
+                    .upload(dosyaAdi, gorselDosya);
+
+                if(!storageError) {
+                    const { data: publicUrlData } = s_client.storage
+                        .from('urun-resimleri')
+                        .getPublicUrl(dosyaAdi);
+                    gorselUrl = publicUrlData.publicUrl;
+                }
+            }
+
+            const { error } = await s_client
+                .from('urunler')
+                .insert([{
+                    isletme_id: aktifEsnafId,
+                    kategori_id: katId,
+                    urun_adi: urunAdi,
+                    fiyat: parseFloat(fiyat),
+                    aciklama: aciklama,
+                    etiket: etiket,
+                    gorsel_url: gorselUrl,
+                    stokta_var: true
+                }]);
+
+            if(error) {
+                alert('Ürün eklenemedi: ' + error.message);
+            } else {
+                alert('Ürün başarıyla menüye eklendi!');
+                closeModal('modal-urun');
+                verileriYukle();
+            }
+        });
+
+        function listeleKategoriler(liste) {
+            const select = document.getElementById('urun-kat-select');
+            const div = document.getElementById('kategori-listesi');
+            select.innerHTML = '';
+            div.innerHTML = '';
+            
+            liste.forEach(kat => {
+                select.innerHTML += `<option value="${kat.id}">${kat.kategori_adi}</option>`;
+                div.innerHTML += `<div class="card">
+                    <div class="card-info"><h4>${kat.kategori_adi}</h4></div>
+                    <div class="card-actions"><i class="fa-solid fa-bars" style="color:#94a3b8"></i></div>
+                </div>`;
+            });
+        }
+
+        function listeleUrunler(liste) {
+            const div = document.getElementById('urun-listesi');
+            div.innerHTML = '';
+            liste.forEach(urun => {
+                let etiketHtml = urun.etiket !== 'NONE' ? `<span class="badge badge-${urun.etiket.toLowerCase()}">${urun.etiket}</span>` : '';
+                div.innerHTML += `<div class="card">
+                    <div class="card-info">
+                        <h4>${urun.urun_adi} ${etiketHtml}</h4>
+                        <p>${urun.fiyat} TL</p>
+                    </div>
+                    <div class="card-actions">
+                        <label class="switch">
+                            <input type="checkbox" ${urun.stokta_var ? 'checked' : ''} onchange="stokDegistir(${urun.id}, this.checked)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>`;
+            });
+        }
+
+        async function stokDegistir(urunId, durum) {
+            await s_client.from('urunler').update({ stokta_var: durum }).eq('id', urunId);
+        }
+    </script>
+</body>
+</html>
